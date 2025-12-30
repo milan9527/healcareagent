@@ -1,0 +1,42 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "prod"
+  },
+  {
+    "ParameterKey": "VpcId",
+    "ParameterValue": "vpc-xxxxxxxxx"
+  },
+  {
+    "ParameterKey": "PublicSubnetIds",
+    "ParameterValue": "subnet-xxxxxxxxx,subnet-yyyyyyyyy"
+  },
+  {
+    "ParameterKey": "PrivateSubnetIds",
+    "ParameterValue": "subnet-zzzzzzzzz,subnet-aaaaaaaaa"
+  },
+  {
+    "ParameterKey": "DatabaseSubnetIds",
+    "ParameterValue": "subnet-bbbbbbbbb,subnet-ccccccccc"
+  },
+  {
+    "ParameterKey": "CertificateArn",
+    "ParameterValue": ""
+  },
+  {
+    "ParameterKey": "DatabaseMasterUsername",
+    "ParameterValue": "postgres"
+  },
+  {
+    "ParameterKey": "DatabaseMasterPassword",
+    "ParameterValue": "YourSecurePassword123!"
+  },
+  {
+    "ParameterKey": "CognitoUserPoolDomainPrefix",
+    "ParameterValue": "smart-allergen-cartoonizer-prod-auth"
+  },
+  {
+    "ParameterKey": "NotificationEmail",
+    "ParameterValue": "admin@yourdomain.com"
+  }
+]

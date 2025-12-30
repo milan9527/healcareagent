@@ -1,0 +1,158 @@
+{
+  "patientFrontendTaskDefinition": {
+    "family": "smart-allergen-cartoonizer-patient-frontend",
+    "networkMode": "awsvpc",
+    "requiresCompatibilities": ["FARGATE"],
+    "cpu": "512",
+    "memory": "1024",
+    "executionRoleArn": "arn:aws:iam::ACCOUNT_ID:role/smart-allergen-cartoonizer-prod-ecs-execution-role",
+    "taskRoleArn": "arn:aws:iam::ACCOUNT_ID:role/smart-allergen-cartoonizer-prod-ecs-task-role",
+    "containerDefinitions": [
+      {
+        "name": "patient-frontend",
+        "image": "ACCOUNT_ID.dkr.ecr.us-west-2.amazonaws.com/smart-allergen-cartoonizer/patient-frontend:latest",
+        "portMappings": [
+          {
+            "containerPort": 3000,
+            "protocol": "tcp"
+          }
+        ],
+        "essential": true,
+        "environment": [
+          {
+            "name": "NODE_ENV",
+            "value": "production"
+          },
+          {
+            "name": "PORT",
+            "value": "3000"
+          },
+          {
+            "name": "HOSTNAME",
+            "value": "0.0.0.0"
+          },
+          {
+            "name": "NEXT_TELEMETRY_DISABLED",
+            "value": "1"
+          }
+        ],
+        "secrets": [
+          {
+            "name": "NEXT_PUBLIC_COGNITO_USER_POOL_ID",
+            "valueFrom": "arn:aws:secretsmanager:us-west-2:ACCOUNT_ID:secret:smart-allergen-cartoonizer/prod/cognito-user-pool-id"
+          },
+          {
+            "name": "NEXT_PUBLIC_COGNITO_USER_POOL_CLIENT_ID",
+            "valueFrom": "arn:aws:secretsmanager:us-west-2:ACCOUNT_ID:secret:smart-allergen-cartoonizer/prod/cognito-client-id"
+          },
+          {
+            "name": "NEXT_PUBLIC_COGNITO_REGION",
+            "valueFrom": "arn:aws:secretsmanager:us-west-2:ACCOUNT_ID:secret:smart-allergen-cartoonizer/prod/cognito-region"
+          },
+          {
+            "name": "NEXT_PUBLIC_AGENT_API_URL",
+            "valueFrom": "arn:aws:secretsmanager:us-west-2:ACCOUNT_ID:secret:smart-allergen-cartoonizer/prod/agent-api-url"
+          }
+        ],
+        "logConfiguration": {
+          "logDriver": "awslogs",
+          "options": {
+            "awslogs-group": "/ecs/smart-allergen-cartoonizer/patient-frontend",
+            "awslogs-region": "us-west-2",
+            "awslogs-stream-prefix": "ecs"
+          }
+        },
+        "healthCheck": {
+          "command": [
+            "CMD-SHELL",
+            "curl -f http://localhost:3000/api/health || exit 1"
+          ],
+          "interval": 30,
+          "timeout": 5,
+          "retries": 3,
+          "startPeriod": 60
+        }
+      }
+    ]
+  },
+  "adminDashboardTaskDefinition": {
+    "family": "smart-allergen-cartoonizer-admin-dashboard",
+    "networkMode": "awsvpc",
+    "requiresCompatibilities": ["FARGATE"],
+    "cpu": "512",
+    "memory": "1024",
+    "executionRoleArn": "arn:aws:iam::ACCOUNT_ID:role/smart-allergen-cartoonizer-prod-ecs-execution-role",
+    "taskRoleArn": "arn:aws:iam::ACCOUNT_ID:role/smart-allergen-cartoonizer-prod-ecs-task-role",
+    "containerDefinitions": [
+      {
+        "name": "admin-dashboard",
+        "image": "ACCOUNT_ID.dkr.ecr.us-west-2.amazonaws.com/smart-allergen-cartoonizer/admin-dashboard:latest",
+        "portMappings": [
+          {
+            "containerPort": 3001,
+            "protocol": "tcp"
+          }
+        ],
+        "essential": true,
+        "environment": [
+          {
+            "name": "NODE_ENV",
+            "value": "production"
+          },
+          {
+            "name": "PORT",
+            "value": "3001"
+          },
+          {
+            "name": "HOSTNAME",
+            "value": "0.0.0.0"
+          },
+          {
+            "name": "NEXT_TELEMETRY_DISABLED",
+            "value": "1"
+          }
+        ],
+        "secrets": [
+          {
+            "name": "NEXT_PUBLIC_API_URL",
+            "valueFrom": "arn:aws:secretsmanager:us-west-2:ACCOUNT_ID:secret:smart-allergen-cartoonizer/prod/admin-api-url"
+          },
+          {
+            "name": "NEXT_PUBLIC_COGNITO_USER_POOL_ID",
+            "valueFrom": "arn:aws:secretsmanager:us-west-2:ACCOUNT_ID:secret:smart-allergen-cartoonizer/prod/cognito-user-pool-id"
+          },
+          {
+            "name": "NEXT_PUBLIC_COGNITO_USER_POOL_CLIENT_ID",
+            "valueFrom": "arn:aws:secretsmanager:us-west-2:ACCOUNT_ID:secret:smart-allergen-cartoonizer/prod/cognito-client-id"
+          },
+          {
+            "name": "NEXT_PUBLIC_AWS_REGION",
+            "valueFrom": "arn:aws:secretsmanager:us-west-2:ACCOUNT_ID:secret:smart-allergen-cartoonizer/prod/aws-region"
+          },
+          {
+            "name": "NEXT_PUBLIC_MOCK_MODE",
+            "valueFrom": "arn:aws:secretsmanager:us-west-2:ACCOUNT_ID:secret:smart-allergen-cartoonizer/prod/mock-mode"
+          }
+        ],
+        "logConfiguration": {
+          "logDriver": "awslogs",
+          "options": {
+            "awslogs-group": "/ecs/smart-allergen-cartoonizer/admin-dashboard",
+            "awslogs-region": "us-west-2",
+            "awslogs-stream-prefix": "ecs"
+          }
+        },
+        "healthCheck": {
+          "command": [
+            "CMD-SHELL",
+            "curl -f http://localhost:3001/api/health || exit 1"
+          ],
+          "interval": 30,
+          "timeout": 5,
+          "retries": 3,
+          "startPeriod": 60
+        }
+      }
+    ]
+  }
+}

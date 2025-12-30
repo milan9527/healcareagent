@@ -1,0 +1,172 @@
+#!/usr/bin/env python3
+"""
+Test script to verify frontend-backend connection is working.
+"""
+
+import requests
+import json
+import base64
+from datetime import datetime
+
+def test_frontend_backend_connection():
+    """Test that the frontend can connect to the AgentCore backend."""
+    print("🔗 Testing Frontend-Backend Connection")
+    print("=" * 60)
+    
+    # Test 1: Check if AgentCore is responding
+    print("1. Testing AgentCore endpoint...")
+    try:
+        response = requests.post(
+            "http://localhost:8080/invocations",
+            json={"prompt": "hello"},
+            timeout=10
+        )
+        
+        if response.status_code == 200:
+            print("✅ AgentCore is responding")
+            result = response.json()
+            print(f"   Response preview: {result.get('result', '')[:100]}...")
+        else:
+            print(f"❌ AgentCore error: HTTP {response.status_code}")
+            return False
+            
+    except Exception as e:
+        print(f"❌ AgentCore connection failed: {e}")
+        return False
+    
+    # Test 2: Check if frontend is accessible
+    print("\n2. Testing frontend accessibility...")
+    try:
+        response = requests.get("http://localhost:3000", timeout=5)
+        if response.status_code == 200:
+            print("✅ Frontend is accessible")
+        else:
+            print(f"❌ Frontend error: HTTP {response.status_code}")
+            return False
+    except Exception as e:
+        print(f"❌ Frontend connection failed: {e}")
+        return False
+    
+    # Test 3: Test placeholder API
+    print("\n3. Testing placeholder image API...")
+    try:
+        response = requests.get("http://localhost:3000/api/placeholder/400/400", timeout=5)
+        if response.status_code == 200:
+            print("✅ Placeholder API is working")
+            print(f"   Content-Type: {response.headers.get('content-type')}")
+        else:
+            print(f"❌ Placeholder API error: HTTP {response.status_code}")
+    except Exception as e:
+        print(f"⚠️  Placeholder API issue: {e}")
+    
+    # Test 4: Simulate file upload workflow
+    print("\n4. Testing file upload simulation...")
+    
+    # Create a mock allergen report
+    mock_report = """
+ALLERGEN TEST REPORT
+Patient: Test Patient
+Date: 2025-12-28
+
+DUST MITE ALLERGEN LEVELS:
+- Der p 1: 5.2 kU/L (Reference: 0-0.35 kU/L) - ELEVATED
+- Der p 2: 3.8 kU/L (Reference: 0-0.35 kU/L) - ELEVATED
+
+INTERPRETATION:
+Elevated dust mite allergen levels indicating moderate to high sensitivity.
+"""
+    
+    # Encode as base64
+    encoded_content = base64.b64encode(mock_report.encode('utf-8')).decode('utf-8')
+    
+    try:
+        response = requests.post(
+            "http://localhost:8080/invocations",
+            json={
+                "prompt": "Please analyze this allergen report",
+                "session_id": f"test-frontend-{int(datetime.now().timestamp())}",
+                "user_id": "frontend-test-user",
+                "file_upload": {
+                    "name": "test_allergen_report.txt",
+                    "type": "text/plain",
+                    "data": encoded_content
+                }
+            },
+            timeout=30
+        )
+        
+        if response.status_code == 200:
+            result = response.json()
+            
+            print("✅ File upload simulation successful")
+            
+            # Check response structure
+            if result.get('result'):
+                print("   ✓ Agent response received")
+            if result.get('actions'):
+                print(f"   ✓ Actions performed: {len(result['actions'])}")
+                for action in result['actions']:
+                    print(f"     - {action.get('type')}: {action.get('status')}")
+            if result.get('data'):
+                print("   ✓ Structured data available")
+            
+            # Show response preview
+            response_text = result.get('result', '')
+            if len(response_text) > 200:
+                print(f"   Response: {response_text[:200]}...")
+            else:
+                print(f"   Response: {response_text}")
+                
+        else:
+            print(f"❌ File upload failed: HTTP {response.status_code}")
+            print(f"   Response: {response.text}")
+            return False
+            
+    except Exception as e:
+        print(f"❌ File upload simulation failed: {e}")
+        return False
+    
+    return True
+
+def show_usage_instructions():
+    """Show instructions for using the frontend."""
+    print("\n🚀 Frontend Usage Instructions")
+    print("=" * 60)
+    print("1. Open your browser and go to: http://localhost:3000")
+    print("2. The page should load without the placeholder image error")
+    print("3. Upload any file (PDF, JPG, PNG) to test the real LLM integration")
+    print("4. Watch as the real Amazon Nova Pro analyzes your file")
+    print("5. See personalized recommendations generated by the LLM")
+    print()
+    print("🔍 What to expect:")
+    print("• File upload will trigger real AgentCore processing")
+    print("• Amazon Bedrock Nova Pro will analyze the content")
+    print("• You'll see real AI-generated insights and recommendations")
+    print("• The cartoon placeholder will show until image generation is fixed")
+    print()
+    print("🐛 Troubleshooting:")
+    print("• If upload fails, check the browser console for errors")
+    print("• Ensure all services are running with: python check_services.py")
+    print("• Check AgentCore logs for processing details")
+
+def main():
+    """Run connection tests and show usage instructions."""
+    print("Smart Allergen Cartoonizer - Frontend-Backend Connection Test")
+    print("=" * 70)
+    print(f"Timestamp: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    print()
+    
+    success = test_frontend_backend_connection()
+    
+    if success:
+        print("\n🎉 All connection tests passed!")
+        print("✅ Frontend can successfully connect to AgentCore backend")
+        print("✅ Real LLM integration is ready to use")
+        show_usage_instructions()
+    else:
+        print("\n❌ Some connection tests failed")
+        print("Please check service status and try again")
+        print("Run: python check_services.py")
+
+if __name__ == "__main__":
+    main()

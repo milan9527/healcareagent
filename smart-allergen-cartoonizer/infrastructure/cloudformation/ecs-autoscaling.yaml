@@ -1,0 +1,278 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'Auto-scaling policies for Smart Allergen Cartoonizer ECS Services'
+
+Parameters:
+  ClusterName:
+    Type: String
+    Default: smart-allergen-cartoonizer
+    Description: Name of the ECS cluster
+    
+  PatientFrontendServiceName:
+    Type: String
+    Default: smart-allergen-cartoonizer-patient-frontend
+    Description: Name of the Patient Frontend ECS service
+    
+  AdminDashboardServiceName:
+    Type: String
+    Default: smart-allergen-cartoonizer-admin-dashboard
+    Description: Name of the Admin Dashboard ECS service
+    
+  PatientAgentServiceName:
+    Type: String
+    Default: smart-allergen-cartoonizer-patient-agent
+    Description: Name of the Patient Agent ECS service
+    
+  AdminAPIServiceName:
+    Type: String
+    Default: smart-allergen-cartoonizer-admin-api
+    Description: Name of the Admin API ECS service
+    
+  Environment:
+    Type: String
+    Default: prod
+    AllowedValues: [dev, staging, prod]
+    Description: Environment name
+
+Resources:
+  # Auto Scaling Role
+  AutoScalingRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: application-autoscaling.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/ApplicationAutoScalingECSServicePolicy
+      Tags:
+        - Key: Name
+          Value: !Sub '${AWS::StackName}-autoscaling-role'
+        - Key: Environment
+          Value: !Ref Environment
+
+  # Scalable Targets
+  PatientFrontendScalableTarget:
+    Type: AWS::ApplicationAutoScaling::ScalableTarget
+    Properties:
+      MaxCapacity: 10
+      MinCapacity: 2
+      ResourceId: !Sub 'service/${ClusterName}/${PatientFrontendServiceName}'
+      RoleARN: !GetAtt AutoScalingRole.Arn
+      ScalableDimension: ecs:service:DesiredCount
+      ServiceNamespace: ecs
+
+  AdminDashboardScalableTarget:
+    Type: AWS::ApplicationAutoScaling::ScalableTarget
+    Properties:
+      MaxCapacity: 10
+      MinCapacity: 2
+      ResourceId: !Sub 'service/${ClusterName}/${AdminDashboardServiceName}'
+      RoleARN: !GetAtt AutoScalingRole.Arn
+      ScalableDimension: ecs:service:DesiredCount
+      ServiceNamespace: ecs
+
+  PatientAgentScalableTarget:
+    Type: AWS::ApplicationAutoScaling::ScalableTarget
+    Properties:
+      MaxCapacity: 5
+      MinCapacity: 2
+      ResourceId: !Sub 'service/${ClusterName}/${PatientAgentServiceName}'
+      RoleARN: !GetAtt AutoScalingRole.Arn
+      ScalableDimension: ecs:service:DesiredCount
+      ServiceNamespace: ecs
+
+  AdminAPIScalableTarget:
+    Type: AWS::ApplicationAutoScaling::ScalableTarget
+    Properties:
+      MaxCapacity: 5
+      MinCapacity: 2
+      ResourceId: !Sub 'service/${ClusterName}/${AdminAPIServiceName}'
+      RoleARN: !GetAtt AutoScalingRole.Arn
+      ScalableDimension: ecs:service:DesiredCount
+      ServiceNamespace: ecs
+
+  # CPU Scaling Policies for Frontend Services
+  PatientFrontendCPUScalingPolicy:
+    Type: AWS::ApplicationAutoScaling::ScalingPolicy
+    Properties:
+      PolicyName: !Sub '${PatientFrontendServiceName}-cpu-scaling'
+      PolicyType: TargetTrackingScaling
+      ScalingTargetId: !Ref PatientFrontendScalableTarget
+      TargetTrackingScalingPolicyConfiguration:
+        PredefinedMetricSpecification:
+          PredefinedMetricType: ECSServiceAverageCPUUtilization
+        TargetValue: 70.0
+        ScaleOutCooldown: 300
+        ScaleInCooldown: 300
+
+  AdminDashboardCPUScalingPolicy:
+    Type: AWS::ApplicationAutoScaling::ScalingPolicy
+    Properties:
+      PolicyName: !Sub '${AdminDashboardServiceName}-cpu-scaling'
+      PolicyType: TargetTrackingScaling
+      ScalingTargetId: !Ref AdminDashboardScalableTarget
+      TargetTrackingScalingPolicyConfiguration:
+        PredefinedMetricSpecification:
+          PredefinedMetricType: ECSServiceAverageCPUUtilization
+        TargetValue: 70.0
+        ScaleOutCooldown: 300
+        ScaleInCooldown: 300
+
+  # Memory Scaling Policies for Frontend Services
+  PatientFrontendMemoryScalingPolicy:
+    Type: AWS::ApplicationAutoScaling::ScalingPolicy
+    Properties:
+      PolicyName: !Sub '${PatientFrontendServiceName}-memory-scaling'
+      PolicyType: TargetTrackingScaling
+      ScalingTargetId: !Ref PatientFrontendScalableTarget
+      TargetTrackingScalingPolicyConfiguration:
+        PredefinedMetricSpecification:
+          PredefinedMetricType: ECSServiceAverageMemoryUtilization
+        TargetValue: 80.0
+        ScaleOutCooldown: 300
+        ScaleInCooldown: 300
+
+  AdminDashboardMemoryScalingPolicy:
+    Type: AWS::ApplicationAutoScaling::ScalingPolicy
+    Properties:
+      PolicyName: !Sub '${AdminDashboardServiceName}-memory-scaling'
+      PolicyType: TargetTrackingScaling
+      ScalingTargetId: !Ref AdminDashboardScalableTarget
+      TargetTrackingScalingPolicyConfiguration:
+        PredefinedMetricSpecification:
+          PredefinedMetricType: ECSServiceAverageMemoryUtilization
+        TargetValue: 80.0
+        ScaleOutCooldown: 300
+        ScaleInCooldown: 300
+
+  # CPU Scaling Policies for Backend Services
+  PatientAgentCPUScalingPolicy:
+    Type: AWS::ApplicationAutoScaling::ScalingPolicy
+    Properties:
+      PolicyName: !Sub '${PatientAgentServiceName}-cpu-scaling'
+      PolicyType: TargetTrackingScaling
+      ScalingTargetId: !Ref PatientAgentScalableTarget
+      TargetTrackingScalingPolicyConfiguration:
+        PredefinedMetricSpecification:
+          PredefinedMetricType: ECSServiceAverageCPUUtilization
+        TargetValue: 60.0
+        ScaleOutCooldown: 300
+        ScaleInCooldown: 300
+
+  AdminAPICPUScalingPolicy:
+    Type: AWS::ApplicationAutoScaling::ScalingPolicy
+    Properties:
+      PolicyName: !Sub '${AdminAPIServiceName}-cpu-scaling'
+      PolicyType: TargetTrackingScaling
+      ScalingTargetId: !Ref AdminAPIScalableTarget
+      TargetTrackingScalingPolicyConfiguration:
+        PredefinedMetricSpecification:
+          PredefinedMetricType: ECSServiceAverageCPUUtilization
+        TargetValue: 60.0
+        ScaleOutCooldown: 300
+        ScaleInCooldown: 300
+
+  # Memory Scaling Policies for Backend Services
+  PatientAgentMemoryScalingPolicy:
+    Type: AWS::ApplicationAutoScaling::ScalingPolicy
+    Properties:
+      PolicyName: !Sub '${PatientAgentServiceName}-memory-scaling'
+      PolicyType: TargetTrackingScaling
+      ScalingTargetId: !Ref PatientAgentScalableTarget
+      TargetTrackingScalingPolicyConfiguration:
+        PredefinedMetricSpecification:
+          PredefinedMetricType: ECSServiceAverageMemoryUtilization
+        TargetValue: 75.0
+        ScaleOutCooldown: 300
+        ScaleInCooldown: 300
+
+  AdminAPIMemoryScalingPolicy:
+    Type: AWS::ApplicationAutoScaling::ScalingPolicy
+    Properties:
+      PolicyName: !Sub '${AdminAPIServiceName}-memory-scaling'
+      PolicyType: TargetTrackingScaling
+      ScalingTargetId: !Ref AdminAPIScalableTarget
+      TargetTrackingScalingPolicyConfiguration:
+        PredefinedMetricSpecification:
+          PredefinedMetricType: ECSServiceAverageMemoryUtilization
+        TargetValue: 75.0
+        ScaleOutCooldown: 300
+        ScaleInCooldown: 300
+
+  # CloudWatch Alarms for High CPU
+  PatientFrontendHighCPUAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub '${PatientFrontendServiceName}-high-cpu'
+      AlarmDescription: 'High CPU utilization for Patient Frontend service'
+      MetricName: CPUUtilization
+      Namespace: AWS/ECS
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 85
+      ComparisonOperator: GreaterThanThreshold
+      Dimensions:
+        - Name: ServiceName
+          Value: !Ref PatientFrontendServiceName
+        - Name: ClusterName
+          Value: !Ref ClusterName
+      AlarmActions:
+        - !Ref SNSTopicArn
+      TreatMissingData: notBreaching
+
+  AdminDashboardHighCPUAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub '${AdminDashboardServiceName}-high-cpu'
+      AlarmDescription: 'High CPU utilization for Admin Dashboard service'
+      MetricName: CPUUtilization
+      Namespace: AWS/ECS
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 85
+      ComparisonOperator: GreaterThanThreshold
+      Dimensions:
+        - Name: ServiceName
+          Value: !Ref AdminDashboardServiceName
+        - Name: ClusterName
+          Value: !Ref ClusterName
+      AlarmActions:
+        - !Ref SNSTopicArn
+      TreatMissingData: notBreaching
+
+  # SNS Topic for Alarms
+  SNSTopicArn:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub '${AWS::StackName}-ecs-alarms'
+      DisplayName: 'ECS Auto-scaling Alarms'
+
+Outputs:
+  AutoScalingRoleArn:
+    Description: ARN of the Auto Scaling Role
+    Value: !GetAtt AutoScalingRole.Arn
+    Export:
+      Name: !Sub '${AWS::StackName}-autoscaling-role-arn'
+
+  PatientFrontendScalableTargetId:
+    Description: ID of the Patient Frontend Scalable Target
+    Value: !Ref PatientFrontendScalableTarget
+    Export:
+      Name: !Sub '${AWS::StackName}-patient-frontend-scalable-target'
+
+  AdminDashboardScalableTargetId:
+    Description: ID of the Admin Dashboard Scalable Target
+    Value: !Ref AdminDashboardScalableTarget
+    Export:
+      Name: !Sub '${AWS::StackName}-admin-dashboard-scalable-target'
+
+  SNSTopicArn:
+    Description: ARN of the SNS Topic for alarms
+    Value: !Ref SNSTopicArn
+    Export:
+      Name: !Sub '${AWS::StackName}-sns-topic-arn'

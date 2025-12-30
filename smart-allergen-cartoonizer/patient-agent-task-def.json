@@ -1,0 +1,66 @@
+{
+  "family": "smart-allergen-cartoonizer-patient-agent",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "1024",
+  "memory": "2048",
+  "runtimePlatform": {
+    "cpuArchitecture": "ARM64",
+    "operatingSystemFamily": "LINUX"
+  },
+  "executionRoleArn": "arn:aws:iam::632930644527:role/ecsTaskExecutionRole",
+  "taskRoleArn": "arn:aws:iam::632930644527:role/smart-allergen-cartoonizer-prod-ecs-task-role",
+  "containerDefinitions": [
+    {
+      "name": "patient-agent",
+      "image": "632930644527.dkr.ecr.us-west-2.amazonaws.com/smart-allergen-cartoonizer-patient-agent:latest",
+      "portMappings": [
+        {
+          "containerPort": 8000,
+          "protocol": "tcp"
+        }
+      ],
+      "essential": true,
+      "command": [
+        "python",
+        "enhanced_main.py"
+      ],
+      "environment": [
+        {
+          "name": "PORT",
+          "value": "8000"
+        },
+        {
+          "name": "S3_BUCKET_NAME",
+          "value": "smart-allergen-cartoonizer-prod--1766804577"
+        },
+        {
+          "name": "AWS_REGION",
+          "value": "us-west-2"
+        },
+        {
+          "name": "AWS_DEFAULT_REGION",
+          "value": "us-west-2"
+        }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/smart-allergen-cartoonizer/patient-agent",
+          "awslogs-region": "us-west-2",
+          "awslogs-stream-prefix": "ecs"
+        }
+      },
+      "healthCheck": {
+        "command": [
+          "CMD-SHELL",
+          "curl -f http://localhost:8000/ping || exit 1"
+        ],
+        "interval": 30,
+        "timeout": 5,
+        "retries": 3,
+        "startPeriod": 60
+      }
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "bedrock:InvokeModel",
+                "bedrock:Converse"
+            ],
+            "Resource": [
+                "arn:aws:bedrock:us-west-2::foundation-model/us.amazon.nova-pro-v1:0",
+                "arn:aws:bedrock:us-west-2::foundation-model/us.amazon.nova-premier-v1:0"
+            ]
+        },
+        {
+            "Effect": "Allow",
+            "Action": [
+                "s3:GetObject",
+                "s3:PutObject",
+                "s3:DeleteObject"
+            ],
+            "Resource": [
+                "arn:aws:s3:::smart-allergen-cartoonizer-dev-files/*"
+            ]
+        },
+        {
+            "Effect": "Allow",
+            "Action": [
+                "textract:DetectDocumentText",
+                "textract:AnalyzeDocument"
+            ],
+            "Resource": "*"
+        },
+        {
+            "Effect": "Allow",
+            "Action": [
+                "rds-data:ExecuteStatement",
+                "rds-data:BatchExecuteStatement"
+            ],
+            "Resource": [
+                "arn:aws:rds:us-west-2:632930644527:cluster:smart-allergen-cartoonizer-dev-cluster"
+            ]
+        },
+        {
+            "Effect": "Allow",
+            "Action": [
+                "secretsmanager:GetSecretValue"
+            ],
+            "Resource": [
+                "arn:aws:secretsmanager:us-west-2:632930644527:secret:smart-allergen-cartoonizer-dev-db-secret-*"
+            ]
+        }
+    ]
+}
