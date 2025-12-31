@@ -1,0 +1,70 @@
+{
+  "base_url": "http://sac-prod-alb-1929108741.us-west-2.elb.amazonaws.com",
+  "timestamp": 1767017794.049705,
+  "total_tests": 10,
+  "passed_tests": 7,
+  "failed_tests": 3,
+  "success_rate": 70.0,
+  "results": [
+    {
+      "test_name": "Patient Frontend Health",
+      "passed": true,
+      "message": "Health endpoint responding correctly",
+      "execution_time": 0.4086289405822754
+    },
+    {
+      "test_name": "Admin Dashboard Health",
+      "passed": false,
+      "message": "Health endpoint returned 404",
+      "execution_time": 0.3792450428009033
+    },
+    {
+      "test_name": "AgentCore Ping Endpoint",
+      "passed": true,
+      "message": "Ping endpoint responding correctly",
+      "execution_time": 1.1455349922180176
+    },
+    {
+      "test_name": "AgentCore Invocations Endpoint",
+      "passed": true,
+      "message": "Invocations endpoint accessible (status: 200)",
+      "execution_time": 0.19082903861999512
+    },
+    {
+      "test_name": "Admin API Health Endpoint",
+      "passed": false,
+      "message": "Admin API health endpoint returned 404",
+      "execution_time": 0.18415474891662598
+    },
+    {
+      "test_name": "Admin API v1 Endpoints",
+      "passed": true,
+      "message": "Admin API v1 endpoints accessible (status: 200)",
+      "execution_time": 0.18503808975219727
+    },
+    {
+      "test_name": "Root Path Routing",
+      "passed": true,
+      "message": "Root path accessible (status: 200)",
+      "execution_time": 0.415086030960083
+    },
+    {
+      "test_name": "Admin Path Routing",
+      "passed": false,
+      "message": "Admin path returned 404",
+      "execution_time": 0.5592219829559326
+    },
+    {
+      "test_name": "Health Response Format",
+      "passed": true,
+      "message": "Health response contains all required fields",
+      "execution_time": 0.0
+    },
+    {
+      "test_name": "Performance Benchmark",
+      "passed": true,
+      "message": "Average response time: 0.34s, Max: 0.77s",
+      "execution_time": 0.0
+    }
+  ]
+}

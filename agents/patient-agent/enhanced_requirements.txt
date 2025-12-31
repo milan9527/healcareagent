@@ -1,0 +1,24 @@
+# Enhanced Production Requirements - Core Smart Allergen Cartoonizer Features
+bedrock-agentcore>=1.0.0
+python-dotenv>=1.0.0
+
+# AWS SDK
+boto3>=1.34.0
+botocore>=1.34.0
+
+# Data processing
+pandas>=2.0.0
+numpy>=1.24.0
+
+# Database
+psycopg2-binary>=2.9.0
+
+# HTTP and API
+requests>=2.31.0
+fastapi>=0.104.0
+
+# Data validation
+pydantic>=2.0.0
+
+# Logging
+structlog>=23.1.0

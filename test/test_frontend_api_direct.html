@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard API Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-result { margin: 10px 0; padding: 10px; border-radius: 5px; }
+        .success { background-color: #d4edda; border: 1px solid #c3e6cb; }
+        .error { background-color: #f8d7da; border: 1px solid #f5c6cb; }
+        .loading { background-color: #fff3cd; border: 1px solid #ffeaa7; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 3px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Admin Dashboard API Direct Test</h1>
+    <p>This page tests the exact API calls the admin dashboard makes.</p>
+    
+    <div id="results"></div>
+    
+    <script>
+        const resultsDiv = document.getElementById('results');
+        
+        function addResult(title, status, message, data = null) {
+            const div = document.createElement('div');
+            div.className = `test-result ${status}`;
+            
+            let content = `<h3>${title}</h3><p>${message}</p>`;
+            if (data) {
+                content += `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+            }
+            
+            div.innerHTML = content;
+            resultsDiv.appendChild(div);
+        }
+        
+        async function testAPI() {
+            addResult('🚀 Starting Tests', 'loading', 'Testing admin dashboard API endpoints...');
+            
+            const baseURL = 'http://localhost:8001';
+            const headers = {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer mock-admin-token'
+            };
+            
+            const tests = [
+                { url: '/api/v1/stats/users', name: 'User Statistics' },
+                { url: '/health', name: 'System Health' },
+                { url: '/api/v1/system/metrics', name: 'System Metrics' }
+            ];
+            
+            for (const test of tests) {
+                try {
+                    addResult(`📡 Testing ${test.name}`, 'loading', `Calling ${baseURL}${test.url}...`);
+                    
+                    const response = await fetch(`${baseURL}${test.url}`, {
+                        method: 'GET',
+                        headers: headers,
+                        mode: 'cors'
+                    });
+                    
+                    if (response.ok) {
+                        const data = await response.json();
+                        addResult(
+                            `✅ ${test.name} Success`, 
+                            'success', 
+                            `Status: ${response.status}, Size: ${JSON.stringify(data).length} chars`,
+                            data
+                        );
+                    } else {
+                        const errorText = await response.text();
+                        addResult(
+                            `❌ ${test.name} Failed`, 
+                            'error', 
+                            `Status: ${response.status}, Error: ${errorText}`
+                        );
+                    }
+                } catch (error) {
+                    addResult(
+                        `❌ ${test.name} Error`, 
+                        'error', 
+                        `Network/CORS Error: ${error.message}`
+                    );
+                }
+            }
+            
+            addResult('🎯 Test Complete', 'success', 'All API tests completed. Check results above.');
+        }
+        
+        // Start tests when page loads
+        window.addEventListener('load', testAPI);
+    </script>
+</body>
+</html>

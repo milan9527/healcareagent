@@ -1,0 +1,60 @@
+default_agent: smart_allergen_cartoonizer
+agents:
+  smart_allergen_cartoonizer:
+    name: smart_allergen_cartoonizer
+    entrypoint: /Users/pingaws/Documents/Kiro/HealthcareAgent/smart-allergen-cartoonizer/agents/patient-agent/enhanced_main.py
+    deployment_type: container
+    runtime_type: null
+    platform: linux/arm64
+    container_runtime: none
+    source_path: /Users/pingaws/Documents/Kiro/HealthcareAgent/smart-allergen-cartoonizer/agents/patient-agent
+    aws:
+      execution_role: arn:aws:iam::632930644527:role/AmazonBedrockAgentCoreSDKRuntime-us-west-2-5120325bda
+      execution_role_auto_create: false
+      account: '632930644527'
+      region: us-west-2
+      ecr_repository: 632930644527.dkr.ecr.us-west-2.amazonaws.com/bedrock-agentcore-smart_allergen_cartoonizer
+      ecr_auto_create: false
+      s3_path: null
+      s3_auto_create: false
+      network_configuration:
+        network_mode: PUBLIC
+        network_mode_config: null
+      protocol_configuration:
+        server_protocol: HTTP
+      observability:
+        enabled: true
+      lifecycle_configuration:
+        idle_runtime_session_timeout: null
+        max_lifetime: null
+    bedrock_agentcore:
+      agent_id: smart_allergen_cartoonizer-4MuC488BBc
+      agent_arn: arn:aws:bedrock-agentcore:us-west-2:632930644527:runtime/smart_allergen_cartoonizer-4MuC488BBc
+      agent_session_id: efad7a31-a6df-42a0-9766-b2665cf2f662
+    codebuild:
+      project_name: bedrock-agentcore-smart_allergen_cartoonizer-builder
+      execution_role: arn:aws:iam::632930644527:role/AmazonBedrockAgentCoreSDKCodeBuild-us-west-2-5120325bda
+      source_bucket: bedrock-agentcore-codebuild-sources-632930644527-us-west-2
+    memory:
+      mode: STM_ONLY
+      memory_id: smart_allergen_cartoonizer_mem-b4QzT5E14s
+      memory_arn: arn:aws:bedrock-agentcore:us-west-2:632930644527:memory/smart_allergen_cartoonizer_mem-b4QzT5E14s
+      memory_name: smart_allergen_cartoonizer_mem
+      event_expiry_days: 30
+      first_invoke_memory_check_done: true
+      was_created_by_toolkit: false
+    identity:
+      credential_providers: []
+      workload: null
+    aws_jwt:
+      enabled: false
+      audiences: []
+      signing_algorithm: ES384
+      issuer_url: null
+      duration_seconds: 300
+    authorizer_configuration: null
+    request_header_configuration: null
+    oauth_configuration: null
+    api_key_env_var_name: null
+    api_key_credential_provider_name: null
+    is_generated_by_agentcore_create: false

@@ -1,0 +1,277 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'ECS Services for Smart Allergen Cartoonizer Frontend Applications'
+
+Parameters:
+  ClusterName:
+    Type: String
+    Default: smart-allergen-cartoonizer
+    Description: Name of the ECS cluster
+    
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Description: VPC ID where the ECS services will be deployed
+    
+  PrivateSubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: List of private subnet IDs for the ECS services
+    
+  FrontendSecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+    Description: Security Group ID for frontend services
+    
+  PatientFrontendTargetGroupArn:
+    Type: String
+    Description: ARN of the Patient Frontend Target Group
+    
+  AdminDashboardTargetGroupArn:
+    Type: String
+    Description: ARN of the Admin Dashboard Target Group
+    
+  PatientFrontendImageUri:
+    Type: String
+    Description: ECR URI for the patient frontend image
+    
+  AdminDashboardImageUri:
+    Type: String
+    Description: ECR URI for the admin dashboard image
+    
+  ExecutionRoleArn:
+    Type: String
+    Description: ARN of the ECS execution role
+    
+  TaskRoleArn:
+    Type: String
+    Description: ARN of the ECS task role
+    
+  Environment:
+    Type: String
+    Default: prod
+    AllowedValues: [dev, staging, prod]
+    Description: Environment name
+
+Resources:
+  # ECS Cluster
+  ECSCluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: !Ref ClusterName
+      CapacityProviders:
+        - FARGATE
+        - FARGATE_SPOT
+      DefaultCapacityProviderStrategy:
+        - CapacityProvider: FARGATE
+          Weight: 1
+        - CapacityProvider: FARGATE_SPOT
+          Weight: 4
+      ClusterSettings:
+        - Name: containerInsights
+          Value: enabled
+      Tags:
+        - Key: Name
+          Value: !Ref ClusterName
+        - Key: Environment
+          Value: !Ref Environment
+
+  # CloudWatch Log Groups
+  PatientFrontendLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/ecs/${ClusterName}/patient-frontend'
+      RetentionInDays: 30
+
+  AdminDashboardLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/ecs/${ClusterName}/admin-dashboard'
+      RetentionInDays: 30
+
+  # Task Definition for Patient Frontend
+  PatientFrontendTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub '${ClusterName}-patient-frontend'
+      NetworkMode: awsvpc
+      RequiresCompatibilities:
+        - FARGATE
+      Cpu: 512
+      Memory: 1024
+      ExecutionRoleArn: !Ref ExecutionRoleArn
+      TaskRoleArn: !Ref TaskRoleArn
+      ContainerDefinitions:
+        - Name: patient-frontend
+          Image: !Ref PatientFrontendImageUri
+          PortMappings:
+            - ContainerPort: 3000
+              Protocol: tcp
+          Essential: true
+          Environment:
+            - Name: NODE_ENV
+              Value: production
+            - Name: PORT
+              Value: '3000'
+            - Name: HOSTNAME
+              Value: '0.0.0.0'
+            - Name: NEXT_TELEMETRY_DISABLED
+              Value: '1'
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref PatientFrontendLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: ecs
+          HealthCheck:
+            Command:
+              - CMD-SHELL
+              - 'curl -f http://localhost:3000/api/health || exit 1'
+            Interval: 30
+            Timeout: 5
+            Retries: 3
+            StartPeriod: 60
+
+  # Task Definition for Admin Dashboard
+  AdminDashboardTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub '${ClusterName}-admin-dashboard'
+      NetworkMode: awsvpc
+      RequiresCompatibilities:
+        - FARGATE
+      Cpu: 512
+      Memory: 1024
+      ExecutionRoleArn: !Ref ExecutionRoleArn
+      TaskRoleArn: !Ref TaskRoleArn
+      ContainerDefinitions:
+        - Name: admin-dashboard
+          Image: !Ref AdminDashboardImageUri
+          PortMappings:
+            - ContainerPort: 3001
+              Protocol: tcp
+          Essential: true
+          Environment:
+            - Name: NODE_ENV
+              Value: production
+            - Name: PORT
+              Value: '3001'
+            - Name: HOSTNAME
+              Value: '0.0.0.0'
+            - Name: NEXT_TELEMETRY_DISABLED
+              Value: '1'
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref AdminDashboardLogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: ecs
+          HealthCheck:
+            Command:
+              - CMD-SHELL
+              - 'curl -f http://localhost:3001/api/health || exit 1'
+            Interval: 30
+            Timeout: 5
+            Retries: 3
+            StartPeriod: 60
+
+  # ECS Service for Patient Frontend
+  PatientFrontendService:
+    Type: AWS::ECS::Service
+    Properties:
+      ServiceName: !Sub '${ClusterName}-patient-frontend'
+      Cluster: !Ref ECSCluster
+      TaskDefinition: !Ref PatientFrontendTaskDefinition
+      DesiredCount: 2
+      LaunchType: FARGATE
+      PlatformVersion: LATEST
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          SecurityGroups:
+            - !Ref FrontendSecurityGroupId
+          Subnets: !Ref PrivateSubnetIds
+          AssignPublicIp: DISABLED
+      LoadBalancers:
+        - ContainerName: patient-frontend
+          ContainerPort: 3000
+          TargetGroupArn: !Ref PatientFrontendTargetGroupArn
+      HealthCheckGracePeriodSeconds: 120
+      DeploymentConfiguration:
+        MaximumPercent: 200
+        MinimumHealthyPercent: 50
+        DeploymentCircuitBreaker:
+          Enable: true
+          Rollback: true
+      EnableExecuteCommand: true
+      Tags:
+        - Key: Name
+          Value: !Sub '${ClusterName}-patient-frontend'
+        - Key: Environment
+          Value: !Ref Environment
+
+  # ECS Service for Admin Dashboard
+  AdminDashboardService:
+    Type: AWS::ECS::Service
+    Properties:
+      ServiceName: !Sub '${ClusterName}-admin-dashboard'
+      Cluster: !Ref ECSCluster
+      TaskDefinition: !Ref AdminDashboardTaskDefinition
+      DesiredCount: 2
+      LaunchType: FARGATE
+      PlatformVersion: LATEST
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          SecurityGroups:
+            - !Ref FrontendSecurityGroupId
+          Subnets: !Ref PrivateSubnetIds
+          AssignPublicIp: DISABLED
+      LoadBalancers:
+        - ContainerName: admin-dashboard
+          ContainerPort: 3001
+          TargetGroupArn: !Ref AdminDashboardTargetGroupArn
+      HealthCheckGracePeriodSeconds: 120
+      DeploymentConfiguration:
+        MaximumPercent: 200
+        MinimumHealthyPercent: 50
+        DeploymentCircuitBreaker:
+          Enable: true
+          Rollback: true
+      EnableExecuteCommand: true
+      Tags:
+        - Key: Name
+          Value: !Sub '${ClusterName}-admin-dashboard'
+        - Key: Environment
+          Value: !Ref Environment
+
+Outputs:
+  ClusterArn:
+    Description: ARN of the ECS Cluster
+    Value: !GetAtt ECSCluster.Arn
+    Export:
+      Name: !Sub '${AWS::StackName}-cluster-arn'
+
+  ClusterName:
+    Description: Name of the ECS Cluster
+    Value: !Ref ECSCluster
+    Export:
+      Name: !Sub '${AWS::StackName}-cluster-name'
+
+  PatientFrontendServiceArn:
+    Description: ARN of the Patient Frontend Service
+    Value: !Ref PatientFrontendService
+    Export:
+      Name: !Sub '${AWS::StackName}-patient-frontend-service-arn'
+
+  AdminDashboardServiceArn:
+    Description: ARN of the Admin Dashboard Service
+    Value: !Ref AdminDashboardService
+    Export:
+      Name: !Sub '${AWS::StackName}-admin-dashboard-service-arn'
+
+  PatientFrontendTaskDefinitionArn:
+    Description: ARN of the Patient Frontend Task Definition
+    Value: !Ref PatientFrontendTaskDefinition
+    Export:
+      Name: !Sub '${AWS::StackName}-patient-frontend-task-def-arn'
+
+  AdminDashboardTaskDefinitionArn:
+    Description: ARN of the Admin Dashboard Task Definition
+    Value: !Ref AdminDashboardTaskDefinition
+    Export:
+      Name: !Sub '${AWS::StackName}-admin-dashboard-task-def-arn'
